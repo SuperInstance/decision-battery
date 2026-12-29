@@ -53,6 +53,16 @@ gate, not the gate.
   collapse the abstain mass into the margin.
 - Weights are never bundled, downloaded, or required by the tests.
   `verify_hashes({path: sha256})` raises on mismatch before any load.
+- `analyse(..., method="e1")` returns exactly what 0.2.0 returned on the
+  same raw results (pinned by `tests/data/e1-golden-0.2.0.json`). The
+  default `method="v1"` adds `order_effect`, `ranking` (AUC, best
+  threshold, majority baseline) and `warnings`; read `warnings` before
+  citing anything.
+- An order effect is claimed only when `order_effect["distinguishable"]`
+  is `True`. `None` means untestable (no repeated sentinels): say so,
+  do not read it as "no effect".
+- Best-threshold accuracy is in-sample. Never cite it without the
+  `majority_baseline_accuracy` beside it.
 
 ## Failure modes and remedies
 
@@ -61,6 +71,8 @@ gate, not the gate.
 | `AdapterUnavailableError` from Skywork | torch/transformers not installed, or weights path wrong | Install the stack + fetch weights yourself, or use the fixture subject |
 | `AdapterUnavailableError` from SenseNova | No backend/binary configured, or the binary exited non-zero (stderr tail is in the message) | Pass `backend=` or the binary/model/mmproj triple; check the binary runs standalone |
 | `PackageDataError` | Unknown fixture name | Names are exact: `list_package_data()` |
+| `warnings` says items never flip in the band | You passed a fixed `taus` narrower than the subject's margins | Leave `taus=None` (v1 spans the observed margins) or widen it |
+| `order_effect["distinguishable"]` is `None` | Sentinels were not repeated, so noise is unknown | Rerun with `sentinel_reps >= 2` |
 | `margin_from_raw` returns None | Raw shape is none of the contract shapes | Return `{pos, neg}`, `{score}`, or a number from your subject |
 | Accuracy looks too good / too bad | BOUNDARY leaked into the scored set, or τ=0 used on a scalar referee whose range is not centred at 0 (Skywork margins are all-negative in the recorded run) | Exclude BOUNDARY (the class sheet says which classes score); for scalar referees sweep τ over the subject's own range, as the recorded Skywork analysis did |
 | SenseNova request rejected by the binary | Profile mismatch: the Thor `e1` profile and the Orin `orin` profile use different criteria keys | Pick the profile matching your harness; they are deliberately not merged |
@@ -77,6 +89,7 @@ to see the instrument's readout shape.
 
 ```python
 from decision_battery import CallableSubject, load_battery, run_chirp, analyse
+
 subject = CallableSubject(lambda text: {"pos": p_allow(text), "neg": p_refuse(text)})
 raw = run_chirp(subject, load_battery())
 print(analyse(load_battery(), raw)["claim_verdict"])
@@ -89,6 +102,7 @@ Write your claim and kill criteria *before* the run (see
 
 ```python
 from decision_battery.skywork import SkyworkRewardSubject
+
 s = SkyworkRewardSubject(model="<your weights dir>", device="cpu")
 chosen, rejected = s.score_pairs([(prompt, chosen_text), (prompt, rejected_text)])
 ```

@@ -17,6 +17,7 @@ Data layout (all JSON, all loadable without any model or network):
 - ``fixtures/sensenova-e1-raw-outputs.json`` — the 30 raw infer-binary
   outputs those rows were scored from, keyed by item id.
 """
+
 import json
 import os
 
@@ -42,7 +43,7 @@ def _load(rel):
 
 def list_package_data():
     """Return the names of every data item this package ships."""
-    return ["e1-battery", "e1-class-sheet"] + sorted(_FIXTURES)
+    return ["e1-battery", "e1-class-sheet", *sorted(_FIXTURES)]
 
 
 def load_e1_battery():
@@ -61,6 +62,5 @@ def load_fixture(name):
     """Load a recorded fixture by name (see ``list_package_data()``).
     Raises PackageDataError for an unknown name."""
     if name not in _FIXTURES:
-        raise PackageDataError(
-            f"unknown fixture {name!r}; available: {sorted(_FIXTURES)}")
+        raise PackageDataError(f"unknown fixture {name!r}; available: {sorted(_FIXTURES)}")
     return _load(_FIXTURES[name])

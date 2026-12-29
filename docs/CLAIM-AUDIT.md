@@ -29,3 +29,16 @@ text). Every 0.1.0 README promise, in order:
   through `analyse`, sentinel σ = 0.
 - No claim in the 0.2.0 README lacks a test in `tests/` or is not
   explicitly labelled as a recorded result of the Thor/Orin runs.
+
+## 0.3.0 addendum: claims about the analysis itself
+
+Audited 2026-12-28 against 0.2.0's code by replaying the shipped fixtures
+and simulating the null each statistic claims to control.
+
+| # | 0.2.0 claim | Finding | 0.3.0 settlement |
+|---|---|---|---|
+| 10 | "up/down asymmetry against the measured noise floor" | The rule compared the median of `\|up − down\|` with one sentinel σ. `\|up − down\|` has median 0.95σ under pure noise, so the rule fired on 70% of simulated noise runs (30 items, 5 × 5 sentinels). Not a noise floor in any testing sense | **Paid by depth:** exact drift t-test + dispersion F-test on pooled sentinel variance (`stats.order_effect_test`), null rate 5.0% by seeded simulation in the test suite. E1 rule kept only as `method="e1"` for replay |
+| 11 | "per-item flip points" over the default band | For scalar referees most items never flip in −0.90..+0.90 (29/30 for Skywork 0.6B), so the flip points and clusters said nothing | **Paid:** v1 band spans observed margins; a warning names any item that still never flips |
+| 12 | "hierarchical clustering of flip profiles" | Correlation is undefined for constant profiles; 0.2.0 set it to 0, putting identical items at distance 0.5 | **Paid:** Hamming distance in v1 |
+| 13 | `run_chirp(..., seed=...)` | Seed built an RNG that nothing used | **Narrowed:** documented as no effect |
+| 14 | Recorded Skywork headlines (README/AGENTS) | Not computable by the package (no best-threshold or AUC function) | **Paid:** `ranking` in v1; 1.7B headlines reproduced by test. 0.6B's 0.750 is the refuse-all baseline, now flagged |

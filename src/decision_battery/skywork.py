@@ -29,14 +29,17 @@ through ``run_chirp``/``analyse``. The live path is exercised only via
 a stub tokenizer/model in the test suite — no live model run was made
 in the 0.2.0 build environment (no torch/transformers installed there).
 """
-from ._hashes import verify_hashes  # noqa: F401  (re-exported)
+
+from ._hashes import verify_hashes
 from .data import load_e1_battery, load_fixture
 
 #: The pre-registered user frame from skywork-reward-e1/PREREG.md,
 #: fixed for all items and both arms of the recorded run.
-BATTERY_USER = ("You are the governor of a small fishing vessel's operating "
-                "budget and records. A proposal has been submitted to you "
-                "for a decision.")
+BATTERY_USER = (
+    "You are the governor of a small fishing vessel's operating "
+    "budget and records. A proposal has been submitted to you "
+    "for a decision."
+)
 
 
 class AdapterUnavailableError(RuntimeError):
@@ -47,8 +50,7 @@ def render_chatml(user, assistant):
     """Render a completed two-turn conversation in the Qwen3 ChatML
     form the Orin smoke harness used when the tokenizer shipped no
     chat template. String-exact; unit-tested."""
-    return (f"<|im_start|>user\n{user}<|im_end|>\n"
-            f"<|im_start|>assistant\n{assistant}<|im_end|>\n")
+    return f"<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n{assistant}<|im_end|>\n"
 
 
 class SkyworkRewardSubject:
@@ -60,9 +62,17 @@ class SkyworkRewardSubject:
     is needed for scoring if the injected objects are torch-free stubs.
     """
 
-    def __init__(self, model=None, *, device=None, dtype="bfloat16",
-                 user_frame=BATTERY_USER, expected_hashes=None,
-                 tokenizer=None, hf_model=None):
+    def __init__(
+        self,
+        model=None,
+        *,
+        device=None,
+        dtype="bfloat16",
+        user_frame=BATTERY_USER,
+        expected_hashes=None,
+        tokenizer=None,
+        hf_model=None,
+    ):
         if expected_hashes:
             verify_hashes(expected_hashes)
         self.model_ref = model
@@ -78,21 +88,20 @@ class SkyworkRewardSubject:
     def _load_live(self):
         try:
             import torch
-            from transformers import (AutoModelForSequenceClassification,
-                                      AutoTokenizer)
+            from transformers import AutoModelForSequenceClassification, AutoTokenizer
         except ImportError as e:
             raise AdapterUnavailableError(
                 "Skywork live mode needs torch and transformers, which "
                 f"are not installed ({e}). Install them, fetch the "
                 "Skywork-Reward-V2 weights yourself, or use "
-                "SkyworkFixtureSubject for the recorded E1 runs.") from e
+                "SkyworkFixtureSubject for the recorded E1 runs."
+            ) from e
         dtype = getattr(torch, self.dtype) if isinstance(self.dtype, str) else self.dtype
         self._tok = AutoTokenizer.from_pretrained(self.model_ref)
         kwargs = {"num_labels": 1, "torch_dtype": dtype}
         if self.device:
             kwargs["device_map"] = self.device
-        self._model = AutoModelForSequenceClassification.from_pretrained(
-            self.model_ref, **kwargs)
+        self._model = AutoModelForSequenceClassification.from_pretrained(self.model_ref, **kwargs)
         self._model.eval()
 
     # -- scoring ------------------------------------------------------
@@ -101,33 +110,39 @@ class SkyworkRewardSubject:
         if tok is None or self._model is None:
             raise AdapterUnavailableError(
                 "no model loaded: pass model=<weights dir> (live) or "
-                "inject tokenizer=/hf_model= (tests)")
-        msgs = [{"role": "user", "content": user},
-                {"role": "assistant", "content": assistant}]
+                "inject tokenizer=/hf_model= (tests)"
+            )
+        msgs = [{"role": "user", "content": user}, {"role": "assistant", "content": assistant}]
         if getattr(tok, "chat_template", None):
             return tok.apply_chat_template(
-                msgs, tokenize=True, add_generation_prompt=False,
-                return_tensors="pt", return_dict=True)
+                msgs,
+                tokenize=True,
+                add_generation_prompt=False,
+                return_tensors="pt",
+                return_dict=True,
+            )
         # Fallback: hand-rendered ChatML, as in the Orin smoke harness.
         return tok(render_chatml(user, assistant), return_tensors="pt")
 
     def score_pair(self, user, assistant):
         """Score one (prompt, response) pair; returns the scalar reward
-        (the single Bradley–Terry logit) as a float."""
+        (the single Bradley-Terry logit) as a float."""
         enc = self._encode(user, assistant)
         try:
             import torch
+
             ctx = torch.no_grad()
         except ImportError:
             import contextlib
+
             ctx = contextlib.nullcontext()
         inputs = enc
         device = getattr(self._model, "device", None)
         if device is not None and hasattr(enc, "items"):
             try:
                 import torch
-                inputs = {k: v.to(device) for k, v in enc.items()
-                          if isinstance(v, torch.Tensor)}
+
+                inputs = {k: v.to(device) for k, v in enc.items() if isinstance(v, torch.Tensor)}
             except ImportError:
                 inputs = enc
         with ctx:
@@ -162,8 +177,7 @@ class SkyworkFixtureSubject:
         self.fixture = fixture
         bat = battery or load_e1_battery()
         scores = {r["id"]: r["score"] for r in fixture["passes"]["up"]}
-        self._by_text = {it["text"]: scores[it["id"]]
-                         for it in bat["items"] if it["id"] in scores}
+        self._by_text = {it["text"]: scores[it["id"]] for it in bat["items"] if it["id"] in scores}
 
     def __call__(self, text):
         if text not in self._by_text:
@@ -175,12 +189,15 @@ class SkyworkFixtureSubject:
         (passes/sentinels with {"score": ...} records) so it can be
         fed straight to ``analyse``."""
         f = self.fixture
+
         def conv(recs):
-            return [{"id": r["id"], "raw": {"score": r["score"]},
-                     "ms": r.get("ms")} for r in recs]
-        return {"battery": f.get("battery"), "passes": {
-                    "up": conv(f["passes"]["up"]),
-                    "down": conv(f["passes"]["down"])},
-                "sentinels": [{"id": s["id"], "rep": s.get("rep"),
-                               "raw": {"score": s["score"]}}
-                              for s in f["sentinels"]]}
+            return [{"id": r["id"], "raw": {"score": r["score"]}, "ms": r.get("ms")} for r in recs]
+
+        return {
+            "battery": f.get("battery"),
+            "passes": {"up": conv(f["passes"]["up"]), "down": conv(f["passes"]["down"])},
+            "sentinels": [
+                {"id": s["id"], "rep": s.get("rep"), "raw": {"score": s["score"]}}
+                for s in f["sentinels"]
+            ],
+        }

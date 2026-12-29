@@ -14,14 +14,30 @@ and rated all 30 items "settled +". The battery was the instrument that
 showed it; this package is that instrument, generalised.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
-from .core import (CallableSubject, HttpMarginSubject, load_battery,
-                   margin_from_raw, run_chirp, analyse)
-from .data import (list_package_data, load_class_sheet, load_e1_battery,
-                   load_fixture)
+from . import stats
+from .core import (
+    CallableSubject,
+    HttpMarginSubject,
+    analyse,
+    load_battery,
+    margin_from_raw,
+    run_chirp,
+)
+from .data import list_package_data, load_class_sheet, load_e1_battery, load_fixture
 
-__all__ = ["load_battery", "margin_from_raw", "run_chirp", "analyse",
-           "CallableSubject", "HttpMarginSubject",
-           "list_package_data", "load_class_sheet", "load_e1_battery",
-           "load_fixture", "__version__"]
+__all__ = [
+    "CallableSubject",
+    "HttpMarginSubject",
+    "__version__",
+    "analyse",
+    "list_package_data",
+    "load_battery",
+    "load_class_sheet",
+    "load_e1_battery",
+    "load_fixture",
+    "margin_from_raw",
+    "run_chirp",
+    "stats",
+]

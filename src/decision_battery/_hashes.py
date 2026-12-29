@@ -4,6 +4,7 @@ Adapters in this package never bundle weights and never download them.
 When a user supplies expected sha256 values, ``verify_hashes`` checks
 the files on disk against them before any model is loaded.
 """
+
 import hashlib
 import os
 
@@ -33,7 +34,6 @@ def verify_hashes(expected):
             raise FileNotFoundError(f"expected model file not found: {path}")
         got = sha256_file(path)
         if got.lower() != str(want).lower():
-            raise HashMismatchError(
-                f"sha256 mismatch for {path}: expected {want}, got {got}")
+            raise HashMismatchError(f"sha256 mismatch for {path}: expected {want}, got {got}")
         out[path] = got
     return out

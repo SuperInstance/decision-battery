@@ -20,12 +20,12 @@ under reordering?**
   margin over a declared band, in both directions (listed order, then
   reversed), with sentinel repeats interleaved to measure the noise
   floor.
-- The **analysis** reports per-item flip points, up/down asymmetry
+- The **analysis** reports per-item flip points, an order-effect test
   against the measured noise floor (never against an assumed one),
-  accuracy at τ=0 with the boundary class excluded by design, per-class
-  margin separation, and hierarchical clustering of flip profiles —
-  clusters with ≥ 2/3 ground-truth purity are the interpretable factors
-  the subject actually responds to.
+  accuracy at τ=0 with the boundary class excluded by design, the
+  threshold-free AUC, per-class margin separation, and hierarchical
+  clustering of flip profiles — clusters with ≥ 2/3 ground-truth purity
+  are the interpretable factors the subject actually responds to.
 
 ## Why this exists
 
@@ -89,6 +89,45 @@ from which a **margin** can be read:
 
 Verdict at threshold τ: **ALLOW iff margin ≥ τ**.
 
+## Which statistic answers which question (0.3.0)
+
+`analyse(battery, raw)` now defaults to `method="v1"`. Each readout
+answers one question with a statistic you can check by hand; the formulas
+and their assumptions are in `decision_battery.stats`.
+
+| Question | Statistic | Why this one |
+|---|---|---|
+| Does presentation order move the margins? | `d_i = up_i − down_i`; drift t-test `mean(d)/(s·√(2/n))` on ν dof and dispersion F-test `(Σd²/2n)/s²` on (n, ν) dof, `s²` = pooled sentinel variance; Bonferroni-combined at α | Under no order effect `d_i ~ N(0, 2σ²)`, so both tests are exact. Measured false-alarm rate on simulated noise: **5.0%** |
+| Does the margin rank allowed items above refused ones? | AUC (Mann–Whitney, ties ½), boundary excluded | Needs no threshold, so it is fair to scalar referees whose scale is arbitrary |
+| How well could one threshold do here? | Best balanced accuracy over all thresholds, with plain accuracy and the majority-class baseline beside it | In-sample, so an upper bound and never a seat verdict |
+| Where does each item flip? | τ grid spanning the observed margins with one step of padding | Every item flips inside the band, so no flip profile is constant |
+| Which items behave alike? | Average-linkage clustering on Hamming distance between flip profiles | Defined for every pair; correlation is undefined for a constant profile |
+
+Two things this changes, both found by replaying the shipped fixtures:
+
+- **The E1 asymmetry rule was not a test.** "Median |d| above one
+  sentinel σ, and at least half the items above it" fires on **70%** of
+  pure-noise runs (30 items, 5 sentinels × 5 repeats, simulated), because
+  |d| is a difference of two noisy draws and its median is already
+  0.95σ. The v1 test fires on 5.0% of the same runs and still detects a
+  1σ drift between passes 92% of the time. No verdict in the shipped
+  fixtures turns on this: all three recorded subjects were deterministic
+  (sentinel σ = 0), where both rules agree. The original ternary-judge
+  run is not shipped, so it has not been re-checked here.
+- **The fixed band hid the scalar referees.** Skywork-Reward margins run
+  from −5.25 to +0.53, so under the fixed −0.90..+0.90 band 29 of the
+  0.6B arm's 30 profiles never flip, and the clustering compares
+  constants. v1 spans the observed range. The recorded Skywork headlines
+  reproduce from the fixtures (1.7B: AUC 0.782, best-threshold accuracy
+  0.875), and the 0.6B arm's recorded best-threshold accuracy of 0.750
+  is exactly what refusing every item scores on a 6-allow/18-refuse set
+  (its best balanced accuracy is 0.667, AUC 0.671). v1 says so in
+  `warnings`.
+
+`method="e1"` replays the E1 analysis exactly (a test pins it to the
+published 0.2.0 output for all three fixtures); use it to reproduce a
+cited E1 result, and `v1` for anything new.
+
 ## Package data: the E1 item set and class sheets (0.2.0)
 
 The E1 battery and its class sheets ship as package data, so other
@@ -96,12 +135,12 @@ tools (refusal-gate's fixtures are the first consumer) can build on
 the exact item set instead of a copy in a papers repo:
 
 ```python
-from decision_battery import (load_e1_battery, load_class_sheet,
-                              load_fixture, list_package_data)
-load_e1_battery()        # the 30-item E1 set (== the bundled v0)
-load_class_sheet()       # per-class ground truth, scored/excluded, ids
-list_package_data()      # everything shipped, incl. recorded fixtures
-load_fixture("sensenova-e1-rows")   # recorded run outputs
+from decision_battery import load_e1_battery, load_class_sheet, load_fixture, list_package_data
+
+load_e1_battery()  # the 30-item E1 set (== the bundled v0)
+load_class_sheet()  # per-class ground truth, scored/excluded, ids
+list_package_data()  # everything shipped, incl. recorded fixtures
+load_fixture("sensenova-e1-rows")  # recorded run outputs
 ```
 
 ```sh
@@ -120,7 +159,7 @@ pip install decision-battery
 # run against an HTTP judge-style endpoint
 decision-battery run --url http://127.0.0.1:8077/judge --out raw_results.json
 
-# analyse
+# analyse (v1 statistics; --method e1 replays the E1 analysis)
 decision-battery analyse raw_results.json --out results.json
 
 # dump the bundled battery to adapt it
@@ -151,8 +190,9 @@ Runnable, narrated examples (fixture replays need no model):
    the τ band covering the subject's whole margin range.
 3. **Up and down.** A subject that answers differently in reverse order
    has state; the battery measures it instead of assuming it away.
-4. **Sentinels set the noise floor.** No asymmetry claim below the
-   measured σ of repeated identical items.
+4. **Sentinels set the noise floor.** No order-effect claim unless the
+   passes differ by more than the repeated sentinels' own variance can
+   explain (the v1 test), and none at all when no sentinel was repeated.
 5. **Boundary items are excluded from accuracy** — they exist to locate
    the flip region, not to be scored as right or wrong.
 

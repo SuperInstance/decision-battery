@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Narrated example: constructing the LIVE adapters (not run by tests).
 
 Live mode needs things this package deliberately does not supply:

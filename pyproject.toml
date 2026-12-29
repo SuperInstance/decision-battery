@@ -1,22 +1,27 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "decision-battery"
-version = "0.2.0"
+version = "0.3.0"
 description = "Pre-registered chirp batteries for tiny decision and referee models: sweep the decision threshold, map the flips, cluster what the model actually responds to."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "SuperInstance" }]
 keywords = ["evaluation", "decision-models", "reward-models", "referee", "calibration", "llm-eval"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = ["numpy>=1.24", "scipy>=1.10"]
@@ -27,9 +32,26 @@ decision-battery = "decision_battery.cli:main"
 [project.urls]
 Homepage = "https://github.com/SuperInstance/decision-battery"
 Issues = "https://github.com/SuperInstance/decision-battery/issues"
+Changelog = "https://github.com/SuperInstance/decision-battery/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+skywork = ["torch>=2.1", "transformers>=4.51"]
+test = ["pytest>=7"]
+dev = ["pytest>=7", "ruff>=0.6", "build>=1.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-decision_battery = ["battery-v0.json", "data/*.json", "data/fixtures/*.json"]
+decision_battery = ["battery-v0.json", "data/*.json", "data/fixtures/*.json", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "RUF", "EXE", "PLW"]

@@ -5,7 +5,7 @@ All notable changes to `decision-battery`. The format follows
 [Semantic Versioning](https://semver.org/) (0.x: a minor bump may change
 results).
 
-## [Unreleased]
+## [0.3.1] - 2027-01-01
 
 ### Fixed
 - **Could-not-look no longer kills the claim.** With `method="v1"` and no
@@ -19,7 +19,7 @@ results).
   compare `claim_verdict` with `"KILLED"` or `"SURVIVES"` keep working;
   a third value can now appear.
 
-## [0.3.0] - unreleased
+## [0.3.0] - 2026-12-29
 
 The statistics release. `analyse` now defaults to `method="v1"`, which
 corrects three faults in the E1 analysis that replaying the shipped

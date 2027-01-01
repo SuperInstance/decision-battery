@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "decision-battery"
-version = "0.3.0"
+version = "0.3.1"
 description = "Pre-registered chirp batteries for tiny decision and referee models: sweep the decision threshold, map the flips, cluster what the model actually responds to."
 readme = "README.md"
 license = "MIT"

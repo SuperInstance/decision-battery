@@ -14,7 +14,7 @@ and rated all 30 items "settled +". The battery was the instrument that
 showed it; this package is that instrument, generalised.
 """
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 from . import stats
 from .core import (

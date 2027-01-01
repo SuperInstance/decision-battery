@@ -5,6 +5,20 @@ All notable changes to `decision-battery`. The format follows
 [Semantic Versioning](https://semver.org/) (0.x: a minor bump may change
 results).
 
+## [Unreleased]
+
+### Fixed
+- **Could-not-look no longer kills the claim.** With `method="v1"` and no
+  repeated sentinel, the order test returns `distinguishable: None`, but
+  0.3.0 still set `asymmetry_distinguishable_from_noise` to `False`,
+  `claim_asymmetry_leg_killed` to `True` and `claim_verdict` to `KILLED`.
+  Both fields are now `None` in that case, and `claim_verdict` takes a new
+  value, `UNTESTABLE`, when the factor leg holds and the asymmetry leg
+  could not be tested. A killed factor leg still gives `KILLED`; runs with
+  repeated sentinels and `method="e1"` are unchanged. Consumers that
+  compare `claim_verdict` with `"KILLED"` or `"SURVIVES"` keep working;
+  a third value can now appear.
+
 ## [0.3.0] - unreleased
 
 The statistics release. `analyse` now defaults to `method="v1"`, which

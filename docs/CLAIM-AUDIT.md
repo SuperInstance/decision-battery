@@ -42,3 +42,12 @@ and simulating the null each statistic claims to control.
 | 12 | "hierarchical clustering of flip profiles" | Correlation is undefined for constant profiles; 0.2.0 set it to 0, putting identical items at distance 0.5 | **Paid:** Hamming distance in v1 |
 | 13 | `run_chirp(..., seed=...)` | Seed built an RNG that nothing used | **Narrowed:** documented as no effect |
 | 14 | Recorded Skywork headlines (README/AGENTS) | Not computable by the package (no best-threshold or AUC function) | **Paid:** `ranking` in v1; 1.7B headlines reproduced by test. 0.6B's 0.750 is the refuse-all baseline, now flagged |
+
+## Unreleased addendum: 0.3.0's own claims
+
+Audited 2026-12-29 against 0.3.0 as published, with the proving ground
+(README Table 6).
+
+| # | 0.3.0 claim | Finding | Settlement (Unreleased) |
+|---|---|---|---|
+| 15 | "a run with no repeated sentinels is reported as untestable instead of passing" (CHANGELOG 0.3.0) | **Half true.** `order_effect.distinguishable` was `None` and a warning said untestable, but `asymmetry_distinguishable_from_noise` became `False`, `claim_asymmetry_leg_killed` `True` and `claim_verdict` `KILLED`: could-not-look was read as a fail | **Paid:** both fields are `None` in that case and `claim_verdict` is `UNTESTABLE` when the factor leg holds (a killed factor leg still gives `KILLED`). Tested in `tests/test_stats.py::TestCouldNotLook`; `method="e1"` unchanged |

@@ -203,7 +203,8 @@ drift (Table 3). Because the union bound is conservative, the rate sits
 under α, not at it. A subject whose sentinels never vary (`s = 0`, a
 deterministic subject) gets an exact answer instead: any nonzero `d_i` is an
 order effect. With no repeated sentinel, `ν = 0` and the test returns
-`None`: it could not look.
+`None`: it could not look, and the claim's asymmetry leg is reported as
+untested (`None`), never as killed or survived (Table 6).
 
 **2. The E1 rule is not a test.** E1 fired when the median `|d_i|` exceeded
 the median sentinel standard deviation and at least half the items
@@ -430,10 +431,13 @@ sentinel asked once (`sentinel_reps=1`), so no noise can be estimated.
 
 | order_effect.distinguishable | asymmetry_distinguishable_from_noise | claim_asymmetry_leg_killed | claim verdict |
 |---|---|---|---|
-| None | False | True | KILLED |
+| None | None | None | UNTESTABLE |
 
 `warnings` says: "order effect untestable: no repeated sentinels: noise
-cannot be estimated". See item 2 of the list below.
+cannot be estimated". The factor leg holds (3 interpretable clusters), the
+asymmetry leg could not be tested, so the claim is neither killed nor
+survived. 0.3.0 as published reported this run as KILLED; see item 2 of
+the list below.
 
 ## Package data: the E1 item set and class sheets (0.2.0)
 
@@ -486,10 +490,11 @@ models are optional extras (`decision-battery[skywork]`).
 In the terms of "The mathematics under the fleet" (which does not name this
 package; the mapping below is this README's):
 
-* **Could-not-look is kept apart in the order-effect readout.**
+* **Could-not-look is kept apart, through to the verdict.**
   `order_effect.distinguishable` is `True`, `False` or `None`, and `None`
-  (no repeated sentinels) is never read as `False` there. The pre-registered
-  claim legs do merge it (Table 6), which is item 2 below.
+  (no repeated sentinels) is never read as `False`. The claim's asymmetry
+  leg carries the same `None`, and the verdict is `UNTESTABLE` rather than
+  `KILLED` or `SURVIVES` when that leg is the only one in doubt (Table 6).
 * **Leaning toward the safe answer.** The Bonferroni combination is a
   superset construction: it can cost power (4.2% against a 5% level) and
   never validity, like the fleet's refusal lean. The in-sample best
@@ -511,12 +516,16 @@ PyPI) on 2026-12-29 with the proving ground and the test suite.
    simulated null chirps here (Table 3); the suite's own seeded check
    (2,000 trials, seed 20261228) gives 4.3%, inside its 3.5–6.5% band.
    The power figure holds: 92.8% at a 1σ drift (README said 92%).
-2. **The claim verdict reads "could not look" as "killed".** With no
-   repeated sentinel, `order_effect.distinguishable` is `None` and a warning
-   says so, but `asymmetry_distinguishable_from_noise` becomes `False`,
-   `claim_asymmetry_leg_killed` becomes `True` and the verdict is KILLED
-   (Table 6). Under the fleet's rule a leg that could not be tested is
-   neither passed nor failed; read the warning before citing a verdict.
+2. **Could-not-look is neither a pass nor a fail (fixed after 0.3.0).**
+   In 0.3.0 as published on PyPI, a run with no repeated sentinel had
+   `order_effect.distinguishable` `None` and a warning, but
+   `asymmetry_distinguishable_from_noise` `False`,
+   `claim_asymmetry_leg_killed` `True` and the verdict KILLED. On `main`
+   (Unreleased) both fields are `None` and the verdict is `UNTESTABLE`
+   when the factor leg holds (Table 6); a missing factor leg still gives
+   KILLED. `method="e1"` is unchanged: it replays 0.2.0, whose rule always
+   returned a boolean. If you run 0.3.0, read the warning before citing a
+   verdict.
 3. **The clusters add no information beyond the sorted margins** for a
    single-margin subject (statements 5 and 6). They say which classes
    occupy their own bands of margin, not which "features" the subject
@@ -537,7 +546,7 @@ PyPI) on 2026-12-29 with the proving ground and the test suite.
 ## Reproduce the numbers and figures
 
 ```sh
-PYTHONPATH=src python3 -m pytest -q                    # 47 tests
+PYTHONPATH=src python3 -m pytest -q                    # 52 tests
 PYTHONPATH=src python3 examples/proving_ground.py      # every table in this README
 python3 docs/figures/make_figures.py                   # redraw every figure from that run
 ```
@@ -550,7 +559,17 @@ package's own dependencies; `docs/figures/svgkit.py` draws the SVGs.
 1. **Pre-register.** Write the claim and the kill criteria before the
    run. The analysis reports the two legs separately — interpretable
    factors, and asymmetry distinguishable from noise — so a killed leg
-   cannot be quietly edited away afterwards.
+   cannot be quietly edited away afterwards. `claim_verdict` combines
+   them; a leg that could not be tested is never a pass or a fail:
+
+   | `claim_factors_leg` | `claim_asymmetry_leg_killed` | `claim_verdict` |
+   |---|---|---|
+   | `True` | `False` | `SURVIVES` |
+   | `True` | `True` | `KILLED` |
+   | `True` | `None` (could not look: no repeated sentinel) | `UNTESTABLE` |
+   | `False` | any | `KILLED` |
+
+   `None` and `UNTESTABLE` occur only with `method="v1"`.
 2. **Widen the band before raising the rate.** Resolution comes from
    the τ band covering the subject's whole margin range.
 3. **Up and down.** A subject that answers differently in reverse order

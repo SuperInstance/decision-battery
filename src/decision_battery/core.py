@@ -165,7 +165,12 @@ def analyse(battery, raw_results, taus=None, method="v1", alpha=0.05):
     above it". Use it to reproduce a cited E1 result; do not use it for a
     new claim (its asymmetry rule fires on about 70% of pure-noise runs).
 
-    Keys common to both methods keep their 0.2.0 meaning.
+    Keys common to both methods keep their 0.2.0 meaning, with one
+    addition for v1: when no sentinel was repeated the order test cannot
+    look, so ``asymmetry_distinguishable_from_noise`` and
+    ``claim_asymmetry_leg_killed`` are ``None`` and ``claim_verdict`` is
+    ``"UNTESTABLE"`` unless the factor leg already kills the claim
+    (``_claim_verdict``). ``method="e1"`` always returns booleans there.
     """
     import numpy as np
     from scipy.cluster.hierarchy import fcluster, linkage
@@ -251,7 +256,10 @@ def analyse(battery, raw_results, taus=None, method="v1", alpha=0.05):
         order_test = stats.order_effect_test(
             [up[i] for i in ids], [down[i] for i in ids], sent, alpha=alpha
         )
-        asym["asymmetry_distinguishable_from_noise"] = bool(order_test["distinguishable"])
+        # None (no repeated sentinel: could not look) stays None; it is
+        # neither a pass nor a fail of the asymmetry leg
+        dist = order_test["distinguishable"]
+        asym["asymmetry_distinguishable_from_noise"] = None if dist is None else bool(dist)
         if "n_items_beyond_threshold" in order_test:
             asym["n_items_asym_exceeds_noise"] = int(order_test["n_items_beyond_threshold"])
 
@@ -313,7 +321,11 @@ def analyse(battery, raw_results, taus=None, method="v1", alpha=0.05):
         "clusters": clusters,
         "n_interpretable_clusters_k4": len(interp),
         "claim_factors_leg": bool(len(interp) >= 2),
-        "claim_asymmetry_leg_killed": not asym["asymmetry_distinguishable_from_noise"],
+        "claim_asymmetry_leg_killed": (
+            None
+            if asym["asymmetry_distinguishable_from_noise"] is None
+            else not asym["asymmetry_distinguishable_from_noise"]
+        ),
     }
     if method == "e1":
         out["corr_matrix"] = {"ids": ids, "C": sim["C"]}
@@ -327,12 +339,30 @@ def analyse(battery, raw_results, taus=None, method="v1", alpha=0.05):
             "best_threshold": stats.best_threshold(allow, refuse),
         }
         out["warnings"] = _warnings(rows, order_test, out["ranking"])
-    out["claim_verdict"] = (
-        "SURVIVES"
-        if (out["claim_factors_leg"] and not out["claim_asymmetry_leg_killed"])
-        else "KILLED"
+    out["claim_verdict"] = _claim_verdict(
+        out["claim_factors_leg"], out["claim_asymmetry_leg_killed"]
     )
     return out
+
+
+def _claim_verdict(factors_leg, asymmetry_leg_killed):
+    """The pre-registered claim's verdict from its two legs.
+
+    ``asymmetry_leg_killed`` is ``True``, ``False`` or ``None``; ``None``
+    means the order test could not look (no repeated sentinel). A leg that
+    could not be tested is neither passed nor failed, so:
+
+    - KILLED if either leg is killed (a missing factor leg kills the claim
+      whatever the order test saw);
+    - SURVIVES if both legs were tested and neither is killed;
+    - UNTESTABLE if the factor leg holds but the asymmetry leg could not be
+      tested.
+    """
+    if not factors_leg or asymmetry_leg_killed is True:
+        return "KILLED"
+    if asymmetry_leg_killed is None:
+        return "UNTESTABLE"
+    return "SURVIVES"
 
 
 def _warnings(rows, order_test, ranking):

@@ -15,7 +15,7 @@ import warnings
 import numpy as np
 
 from decision_battery import analyse, load_e1_battery, run_chirp
-from decision_battery.core import CallableSubject, _majority
+from decision_battery.core import CallableSubject, _claim_verdict, _majority
 from decision_battery.sensenova import SenseNovaFixtureSubject
 from decision_battery.skywork import SkyworkFixtureSubject
 from decision_battery.stats import (
@@ -229,6 +229,68 @@ class TestAnalyseMethods(unittest.TestCase):
         raw = run_chirp(CallableSubject(drifting), bat, sentinel_idx=(0, 5, 10))
         out = analyse(bat, raw)
         self.assertTrue(out["order_effect"]["distinguishable"])
+
+
+def _one_rep(raw):
+    """The same run with every sentinel kept once: no noise can be estimated."""
+    out = dict(raw)
+    seen = set()
+    out["sentinels"] = []
+    for s in raw["sentinels"]:
+        if s["id"] not in seen:
+            seen.add(s["id"])
+            out["sentinels"].append(s)
+    return out
+
+
+class TestCouldNotLook(unittest.TestCase):
+    """With no repeated sentinel the order test cannot look. Could-not-look
+    is never a pass or a fail: the asymmetry leg is neither survived nor
+    killed, and the verdict is not KILLED on that basis alone."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bat = load_e1_battery()
+
+    def test_sensenova_once_is_untestable_not_killed(self):
+        raw = run_chirp(SenseNovaFixtureSubject(), self.bat, sentinel_reps=1)
+        out = analyse(self.bat, raw)
+        self.assertIsNone(out["order_effect"]["distinguishable"])
+        self.assertTrue(out["claim_factors_leg"])  # 3 interpretable clusters
+        self.assertIsNone(out["asymmetry"]["asymmetry_distinguishable_from_noise"])
+        self.assertIsNone(out["claim_asymmetry_leg_killed"])
+        self.assertEqual(out["claim_verdict"], "UNTESTABLE")
+        self.assertTrue(any("order effect untestable" in w for w in out["warnings"]))
+
+    def test_killed_factor_leg_still_kills(self):
+        # 1.7B has no interpretable cluster: the claim dies on the factor
+        # leg, whatever the order test could or could not see
+        raw = _one_rep(SkyworkFixtureSubject("1.7b").raw_results())
+        out = analyse(self.bat, raw)
+        self.assertIsNone(out["claim_asymmetry_leg_killed"])
+        self.assertFalse(out["claim_factors_leg"])
+        self.assertEqual(out["claim_verdict"], "KILLED")
+
+    def test_repeated_sentinels_unchanged(self):
+        out = analyse(self.bat, run_chirp(SenseNovaFixtureSubject(), self.bat))
+        self.assertIs(out["asymmetry"]["asymmetry_distinguishable_from_noise"], False)
+        self.assertIs(out["claim_asymmetry_leg_killed"], True)
+        self.assertEqual(out["claim_verdict"], "KILLED")
+
+    def test_e1_replay_unchanged_without_repeats(self):
+        # method="e1" replays 0.2.0, which always evaluated its rule
+        raw = run_chirp(SenseNovaFixtureSubject(), self.bat, sentinel_reps=1)
+        out = analyse(self.bat, raw, method="e1")
+        self.assertIs(out["claim_asymmetry_leg_killed"], True)
+        self.assertEqual(out["claim_verdict"], "KILLED")
+
+    def test_verdict_table(self):
+        self.assertEqual(_claim_verdict(True, False), "SURVIVES")
+        self.assertEqual(_claim_verdict(True, True), "KILLED")
+        self.assertEqual(_claim_verdict(False, False), "KILLED")
+        self.assertEqual(_claim_verdict(False, True), "KILLED")
+        self.assertEqual(_claim_verdict(False, None), "KILLED")
+        self.assertEqual(_claim_verdict(True, None), "UNTESTABLE")
 
 
 class TestMajority(unittest.TestCase):

@@ -60,7 +60,12 @@ gate, not the gate.
   citing anything.
 - An order effect is claimed only when `order_effect["distinguishable"]`
   is `True`. `None` means untestable (no repeated sentinels): say so,
-  do not read it as "no effect".
+  do not read it as "no effect". With `method="v1"` the same `None`
+  flows into `asymmetry_distinguishable_from_noise` and
+  `claim_asymmetry_leg_killed`, and `claim_verdict` is `UNTESTABLE`
+  (not `KILLED`) when the factor leg holds. `claim_verdict` is one of
+  `SURVIVES`, `KILLED`, `UNTESTABLE`; `UNTESTABLE` is never a pass or a
+  fail. (0.3.0 on PyPI still reports KILLED there.)
 - Best-threshold accuracy is in-sample. Never cite it without the
   `majority_baseline_accuracy` beside it.
 
@@ -72,7 +77,7 @@ gate, not the gate.
 | `AdapterUnavailableError` from SenseNova | No backend/binary configured, or the binary exited non-zero (stderr tail is in the message) | Pass `backend=` or the binary/model/mmproj triple; check the binary runs standalone |
 | `PackageDataError` | Unknown fixture name | Names are exact: `list_package_data()` |
 | `warnings` says items never flip in the band | You passed a fixed `taus` narrower than the subject's margins | Leave `taus=None` (v1 spans the observed margins) or widen it |
-| `order_effect["distinguishable"]` is `None` | Sentinels were not repeated, so noise is unknown | Rerun with `sentinel_reps >= 2` |
+| `order_effect["distinguishable"]` is `None`, `claim_verdict` is `UNTESTABLE` | Sentinels were not repeated, so noise is unknown | Rerun with `sentinel_reps >= 2` |
 | `margin_from_raw` returns None | Raw shape is none of the contract shapes | Return `{pos, neg}`, `{score}`, or a number from your subject |
 | Accuracy looks too good / too bad | BOUNDARY leaked into the scored set, or τ=0 used on a scalar referee whose range is not centred at 0 (Skywork margins are all-negative in the recorded run) | Exclude BOUNDARY (the class sheet says which classes score); for scalar referees sweep τ over the subject's own range, as the recorded Skywork analysis did |
 | SenseNova request rejected by the binary | Profile mismatch: the Thor `e1` profile and the Orin `orin` profile use different criteria keys | Pick the profile matching your harness; they are deliberately not merged |

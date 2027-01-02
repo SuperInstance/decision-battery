@@ -516,12 +516,12 @@ PyPI) on 2026-12-29 with the proving ground and the test suite.
    simulated null chirps here (Table 3); the suite's own seeded check
    (2,000 trials, seed 20261228) gives 4.3%, inside its 3.5–6.5% band.
    The power figure holds: 92.8% at a 1σ drift (README said 92%).
-2. **Could-not-look is neither a pass nor a fail (fixed after 0.3.0).**
+2. **Could-not-look is neither a pass nor a fail (fixed in 0.3.1).**
    In 0.3.0 as published on PyPI, a run with no repeated sentinel had
    `order_effect.distinguishable` `None` and a warning, but
    `asymmetry_distinguishable_from_noise` `False`,
-   `claim_asymmetry_leg_killed` `True` and the verdict KILLED. On `main`
-   (Unreleased) both fields are `None` and the verdict is `UNTESTABLE`
+   `claim_asymmetry_leg_killed` `True` and the verdict KILLED. From 0.3.1
+   both fields are `None` and the verdict is `UNTESTABLE`
    when the factor leg holds (Table 6); a missing factor leg still gives
    KILLED. `method="e1"` is unchanged: it replays 0.2.0, whose rule always
    returned a boolean. If you run 0.3.0, read the warning before citing a
